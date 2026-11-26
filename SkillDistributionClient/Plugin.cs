@@ -7,7 +7,7 @@ using SPT.Reflection.Patching;
 namespace SkillDistribution
 {
     [
-        BepInPlugin("com.zgfuedkx.skilldistribution", "ZGFueDkx-SkillDistribution", "2.0.0"),
+        BepInPlugin("com.zgfuedkx.skilldistribution", "ZGFueDkx-SkillDistribution", ModInfo.Version),
         BepInDependency("com.SPT.core", "4.1.0"),
     ]
     public class Plugin : BaseUnityPlugin
