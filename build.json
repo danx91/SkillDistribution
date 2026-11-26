@@ -1,7 +1,7 @@
 {
-	"info":{
+	"info": {
 		"name": "skilldistribution",
-		"version": "1.4.0",
+		"version": "2.0.0",
 		"spt": "4.1"
 	},
 	"dest": {
