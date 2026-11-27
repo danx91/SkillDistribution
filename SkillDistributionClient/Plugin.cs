@@ -19,7 +19,8 @@ namespace SkillDistribution
         {
             LogSource = Logger;
 
-            Settings.Init(Config);
+            ClientSettings.Init(Config);
+            ServerSettings.Load();
 
             new PatchManager(this, true).EnablePatches();
 
@@ -28,7 +29,7 @@ namespace SkillDistribution
 
         public static void LogDebug(string msg)
         {
-            if (Settings.ShowDebug!.Value)
+            if (ClientSettings.ShowDebug!.Value)
             {
                 LogSource?.LogDebug(msg);
             }

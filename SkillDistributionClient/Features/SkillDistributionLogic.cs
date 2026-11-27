@@ -1,37 +1,18 @@
-﻿using BepInEx.Configuration;
-using Comfort.Common;
+﻿using Comfort.Common;
 using EFT;
-using SkillDistribution.Config;
-using System.ComponentModel;
+using SkillDistribution.Features.Config;
 using UnityEngine;
+using static SkillDistribution.Config.ServerSettings;
 using static SkillDistribution.Features.DistributionModes;
 
 namespace SkillDistribution.Features
 {
     internal static class SkillDistributionLogic
     {
-        public enum EDistributionMode
-        {
-            [Description("Equal")]
-            Equal,
-            [Description("Round-robin")]
-            RoundRobin,
-            [Description("Random")]
-            Random,
-            [Description("Weighted random (Lowest skill(s))")]
-            WeightedRandomMin,
-            [Description("Weighted random (Highest skill(s))")]
-            WeightedRandomMax,
-            [Description("Lowest skill(s)")]
-            Min,
-            [Description("Highest skill(s)")]
-            Max,
-        }
-
         public enum ECompareMode
         {
-            Min = 0,
-            Max = 1,
+            Min,
+            Max,
         }
 
         public static readonly float MIN_XP = 1E-4f;
@@ -52,14 +33,14 @@ namespace SkillDistribution.Features
             try
             {
                 float origXp = xp;
-                xp *= Settings.ExperienceMultiplier!.Value;
+                xp *= CurrentConfig.XpMultiplier;
 
                 float postGlobal = xp;
-                if (Settings.ApplyMultipliers!.Value)
+                if (CurrentConfig.EnableMultipliers)
                 {
-                    if (Settings.SkillMults.TryGetValue(source.Id, out ConfigEntry<float> mult))
+                    if (CurrentConfig.SkillSourceMultipliers.TryGetValue(source.Id.ToString(), out float mult))
                     {
-                        xp *= mult.Value;
+                        xp *= mult;
                     }
                     else
                     {
@@ -107,9 +88,9 @@ namespace SkillDistribution.Features
                 return null;
             }
 
-            int skillsCount = Settings.SkillsCount!.Value;
+            int skillsCount = CurrentConfig.SkillsCount;
 
-            switch (Settings.DistributionMode!.Value)
+            switch (CurrentConfig.DistributionMode)
             {
                 case EDistributionMode.Equal:
                     return EqualDistribution(skills, ref xp);
@@ -140,8 +121,8 @@ namespace SkillDistribution.Features
         {
             List<Skill> skills = [.. GetAvailableSkills(manager)];
 
-            restrictToClass = Settings.SameCategory!.Value == Settings.ESameCategoryMode.Strict ||
-                (Settings.SameCategory!.Value == Settings.ESameCategoryMode.Loose && skills.Exists(skill => skill.Class == skillClass));
+            restrictToClass = CurrentConfig.SameCategory == ESameCategoryMode.Strict ||
+                (CurrentConfig.SameCategory == ESameCategoryMode.Loose && skills.Exists(skill => skill.Class == skillClass));
 
             if (restrictToClass)
             {
@@ -158,11 +139,11 @@ namespace SkillDistribution.Features
 
             skill.SkillManager.SkillProgress.Complete(skill, xp);
 
-            if (Settings.UseEffectiveness!.Value)
+            if (CurrentConfig.UseEffectiveness)
             {
                 xp = skill.UseEffectiveness(xp);
             }
-            else if (Settings.CauseFatigue!.Value)
+            else if (CurrentConfig.CauseFatigue)
             {
                 if (Time.time > skill._fatigueTimer)
                 {
@@ -181,7 +162,7 @@ namespace SkillDistribution.Features
 
             float postFatigue = xp;
 
-            if (Settings.UseBonuses!.Value)
+            if (CurrentConfig.UseBonuses)
             {
                 xp = (float)skill.SkillManager.BonusController.Calculate(skill, (double)xp);
             }

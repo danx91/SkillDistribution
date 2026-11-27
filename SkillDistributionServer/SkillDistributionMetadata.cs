@@ -20,5 +20,4 @@ namespace SkillDistribution
         string? IModBlazorMetadata.HomePage { get; init; } = "";
         string? IModBlazorMetadata.HomePageDescription { get; init; } = "";
     }
-    }
 }

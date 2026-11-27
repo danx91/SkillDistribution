@@ -50,7 +50,7 @@ namespace SkillDistribution.Features
                 finalSeed = new[] { seed.x, seed.y, seed.z, seed.w }
             };
 
-            if (Settings.ShowDebug!.Value)
+            if (ClientSettings.ShowDebug!.Value)
             {
                 int successes = payload.results.Count(success => success);
                 string fractures = payload.fracturedArms.Length == 0 ? "none" : string.Join(", ", payload.fracturedArms);

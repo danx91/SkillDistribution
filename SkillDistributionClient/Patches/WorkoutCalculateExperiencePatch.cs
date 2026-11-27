@@ -3,10 +3,11 @@ using EFT;
 using EFT.Communications;
 using EFT.Hideout;
 using HarmonyLib;
-using SkillDistribution.Config;
 using SkillDistribution.Features;
+using SkillDistribution.Features.Config;
 using SPT.Reflection.Patching;
 using System.Reflection;
+using static SkillDistribution.Config.ServerSettings;
 
 namespace SkillDistribution.Patches
 {
@@ -32,14 +33,14 @@ namespace SkillDistribution.Patches
                 .Where(effect => effect.Type == QteEffect.EQteRewardType.Skill)];
             QteEffect[] eligible = [.. rewards.Where(__instance.CG_CalculateExperience)];
 
-            if (rewards.Length == 0 || (eligible.Length > 0 && Settings.GymExperienceMultiplier!.Value == 1f))
+            if (rewards.Length == 0 || (eligible.Length > 0 && CurrentConfig.GymMultiplier == 1f))
             {
                 Plugin.LogDebug("Using vanilla workout XP");
                 return true;
             }
 
-            var mode = Settings.SameCategory!.Value;
-            if (eligible.Length == 0 && mode != Settings.ESameCategoryMode.Disabled)
+            var mode = CurrentConfig.SameCategory;
+            if (eligible.Length == 0 && mode != ESameCategoryMode.Disabled)
             {
                 var availableClasses = SkillDistributionLogic.GetAvailableSkills(manager).Select(skill => skill.Class).ToHashSet();
                 QteEffect[] sameClassRewards = [.. rewards.Where(effect => availableClasses.Contains(manager.GetSkill(effect.Skill).Class))];
@@ -48,7 +49,7 @@ namespace SkillDistribution.Patches
                 {
                     rewards = sameClassRewards;
                 }
-                else if (mode == Settings.ESameCategoryMode.Strict)
+                else if (mode == ESameCategoryMode.Strict)
                 {
                     Plugin.LogDebug("No workout recipients in reward classes");
                     return false;
@@ -71,7 +72,7 @@ namespace SkillDistribution.Patches
 
             Plugin.LogDebug($"Workout skills: {skills.Length}, xpMult: {xpMult}, effectiveness: {effectiveness}");
 
-            xpMult *= Settings.GymExperienceMultiplier!.Value;
+            xpMult *= CurrentConfig.GymMultiplier;
 
             foreach (Skill skill in skills)
             {
@@ -89,7 +90,7 @@ namespace SkillDistribution.Patches
 
                 skill.SetCurrent(skill.Current + xp, true);
                 skill.AddPointsEarnedForWorkout(xp);
-                Plugin.LogDebug($"\tGym - skill: {skill.Id}, xp: {xp}, skillMult: {skillMultiplier}, factor: {factor}, userMult: {Settings.GymExperienceMultiplier.Value}");
+                Plugin.LogDebug($"\tGym - skill: {skill.Id}, xp: {xp}, skillMult: {skillMultiplier}, factor: {factor}, userMult: {CurrentConfig.GymMultiplier}");
 
                 if (skills.Length <= 3)
                 {
