@@ -15,7 +15,8 @@ namespace SkillDistribution.Patches
         [PatchPostfix]
         private static void Postfix(GameWorld __instance)
         {
-            Plugin.SkillManager = __instance.MainPlayer.Skills;
+            var player = __instance.MainPlayer;
+            Plugin.SkillManager = player != null ? player.Skills : null;
         }
     }
 }
