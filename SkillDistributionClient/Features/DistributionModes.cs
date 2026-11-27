@@ -1,7 +1,4 @@
 ﻿using EFT;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using static SkillDistribution.Features.SkillDistributionLogic;
 
 namespace SkillDistribution.Features

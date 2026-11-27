@@ -3,7 +3,7 @@ using SPTarkov.Server.Core.DI;
 using SPTarkov.Server.Core.Helpers.Server;
 using System.Reflection;
 
-namespace SkillDistribution
+namespace SkillDistribution.Features.Config
 {
     [Injectable(TypePriority = OnLoadOrder.Preload + 1)]
     public class SkillDisctributionMod(ModHelper modHelper) : IOnLoad

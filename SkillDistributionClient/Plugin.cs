@@ -8,7 +8,7 @@ namespace SkillDistribution
 {
     [
         BepInPlugin("com.zgfuedkx.skilldistribution", "ZGFueDkx-SkillDistribution", ModInfo.Version),
-        BepInDependency("com.SPT.core", "4.1.0"),
+        BepInDependency("com.SPT.core", "4.1.6"),
     ]
     public class Plugin : BaseUnityPlugin
     {

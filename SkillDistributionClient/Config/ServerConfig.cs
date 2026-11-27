@@ -2,9 +2,8 @@
 using EFT;
 using Newtonsoft.Json;
 using SkillDistribution.Features;
+using SkillDistribution.Features.Config;
 using SPT.Common.Http;
-using System;
-using System.Collections.Generic;
 using ZGFueDkx.ZGCLib.Config;
 using ZGFueDkx.ZGCLib.Helpers;
 
@@ -23,7 +22,7 @@ namespace SkillDistribution.Config
 
             string response = RequestHandler.GetJson("/skill-distribution/config");
 
-            ServerConfigModel? config = JsonConvert.DeserializeObject<ServerConfigModel>(
+            SkillDistributionConfig? config = JsonConvert.DeserializeObject<SkillDistributionConfig>(
                 response,
                 JsonSettingsFactory.GetJsonSerializerSettings(Plugin.LogSource)
             );

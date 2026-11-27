@@ -1,3 +1,4 @@
+using SkillDistribution.Features.Config;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Common;
@@ -10,7 +11,7 @@ using SPTarkov.Server.Core.Servers;
 using SPTarkov.Server.Core.Utils;
 using System.Collections.Concurrent;
 
-namespace SkillDistribution
+namespace SkillDistribution.Features.Workout
 {
     [Injectable(InjectionType.Singleton)]
     internal class WorkoutController(SaveServer saveServer, HideoutTable hideoutTable, HttpResponseUtil response, TimeUtil timeUtil)

@@ -2,7 +2,6 @@
 using EFT.UI;
 using HarmonyLib;
 using SPT.Reflection.Patching;
-using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
 

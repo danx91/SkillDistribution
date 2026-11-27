@@ -2,24 +2,25 @@
 
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <RootNamespace>SkillDistribution</RootNamespace>
-    <Title>Skill Distribution</Title>
-    <Authors>ZGFueDkx</Authors>
+    <LangVersion>latest</LangVersion>
     <AssemblyName>SkillDistribution-Client</AssemblyName>
-    <Copyright>Copyright © 2026 $(Authors)</Copyright>
-    <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
   </PropertyGroup>
 
-  <Target Name="PostBuild" AfterTargets="PostBuildEvent">
-    <Exec Command="set &quot;dest=$(ProjectDir)..\..\..\BepInEx\plugins&quot;&#xD;&#xA;copy &quot;$(TargetPath)&quot; &quot;%25dest%25\$(TargetFileName)&quot;" />
-  </Target>
-
   <ItemGroup>
-    <Compile Include="../../ZGFueDkxCommonLibrary/**/*.cs" Exclude="../../ZGFueDkxCommonLibrary/obj/**;../../ZGFueDkxCommonLibrary/bin/**" />
+    <Compile Include="..\..\ZGFueDkxCommonLibrary\**\*.cs" Exclude="..\..\ZGFueDkxCommonLibrary\obj\**;..\..\ZGFueDkxCommonLibrary\bin\**" />
+    <Compile Include="..\SkillDistributionServer\Features\Config\SkillDistributionConfig.cs" Link="Config\SkillDistributionConfig.cs" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <ModOutputPath>$(MSBuildProjectDirectory)\..\..\..\BepInEx\plugins\</ModOutputPath>
+  </PropertyGroup>
+  
+  <Target Name="CopyFiles" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModOutputPath)" />
+  </Target>
+  
   <ItemGroup>
     <PackageReference Include="Lib.Harmony" Version="2.4.2" />
   </ItemGroup>

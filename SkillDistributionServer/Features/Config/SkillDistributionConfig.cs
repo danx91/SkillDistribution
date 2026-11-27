@@ -1,6 +1,10 @@
-﻿using System.Text.Json.Serialization;
+﻿#if NETSTANDARD2_1
+using JsonPropertyName = Newtonsoft.Json.JsonPropertyAttribute;
+#else
+using JsonPropertyName = System.Text.Json.Serialization.JsonPropertyNameAttribute;
+#endif
 
-namespace SkillDistribution
+namespace SkillDistribution.Features.Config
 {
     internal class SkillDistributionConfig
     {
