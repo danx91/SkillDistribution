@@ -61,8 +61,8 @@ namespace SkillDistribution.Patches
 
             if (skills is null)
             {
-                Plugin.LogDebug("No workout skills. Using vanilla workout XP");
-                return true;
+                Plugin.LogDebug("No workout XP to distribute");
+                return false;
             }
 
             Plugin.LogDebug(eligible.Length > 0 ? "Applying workout XP multiplier" : "Distributing workout XP");
@@ -74,8 +74,19 @@ namespace SkillDistribution.Patches
 
             xpMult *= CurrentConfig.GymMultiplier;
 
+            int awardedSkills = 0;
             foreach (Skill skill in skills)
             {
+                float recipientMultiplier = xpMult;
+                if (eligible.Length == 0)
+                {
+                    recipientMultiplier *= SkillDistributionLogic.GetSkillMultiplier(skill, CurrentConfig.SkillDestinationMultipliers);
+                    if (recipientMultiplier <= 0f)
+                    {
+                        continue;
+                    }
+                }
+
                 float skillMultiplier = 0f;
                 foreach (QteEffect.SkillExperienceMultiplierData multiplierData in multipliers!)
                 {
@@ -85,11 +96,12 @@ namespace SkillDistribution.Patches
                     }
                 }
 
-                float factor = manager.SkillProgress.Factor(skillMultiplier - skillMultiplier * effectiveness, true).FactorValue * xpMult;
+                float factor = manager.SkillProgress.Factor(skillMultiplier - skillMultiplier * effectiveness, true).FactorValue * recipientMultiplier;
                 float xp = (skill.Level > 9 ? factor : skill.CalculateExpOnFirstLevels(factor));
 
                 skill.SetCurrent(skill.Current + xp, true);
                 skill.AddPointsEarnedForWorkout(xp);
+                awardedSkills++;
                 Plugin.LogDebug($"\tGym - skill: {skill.Id}, xp: {xp}, skillMult: {skillMultiplier}, factor: {factor}, userMult: {CurrentConfig.GymMultiplier}");
 
                 if (skills.Length <= 3)
@@ -106,10 +118,10 @@ namespace SkillDistribution.Patches
                 }
             }
 
-            if (skills.Length > 3)
+            if (skills.Length > 3 && awardedSkills > 0)
             {
                 NotificationManager.DisplayNotification(new CustomNotification(
-                    $"Total of {skills.Length} skills increased during workout",
+                    $"Total of {awardedSkills} skills increased during workout",
                     ENotificationDurationType.Default,
                     ENotificationIconType.Default,
                     null));
@@ -135,7 +147,7 @@ namespace SkillDistribution.Patches
 
             xpMult = 1.0f;
             QteEffect source = qteAllEffects[qteAllEffects.Length == 1 ? 0 : UnityEngine.Random.Range(0, qteAllEffects.Length)];
-            List<Skill>? skills = SkillDistributionLogic.SelectSkills(manager, manager.GetSkill(source.Skill).Class, ref xpMult);
+            List<Skill>? skills = SkillDistributionLogic.SelectSkills(manager, manager.GetSkill(source.Skill), ref xpMult);
             if (skills is null)
             {
                 Plugin.LogDebug("Gym distribution failed!");

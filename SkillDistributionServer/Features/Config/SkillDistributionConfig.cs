@@ -27,7 +27,7 @@ namespace SkillDistribution.Features.Config
     internal class SkillDistributionConfig
     {
         [JsonPropertyName("distribution_mode")]
-        public EDistributionMode? DistributionMode { get; set; } = EDistributionMode.WeightedRandomMax;
+        public EDistributionMode DistributionMode { get; set; } = EDistributionMode.WeightedRandomMax;
 
         [JsonPropertyName("skills_count")]
         public int SkillsCount { get; set; } = 3;
@@ -36,7 +36,7 @@ namespace SkillDistribution.Features.Config
         public bool AllowGym { get; set; } = true;
 
         [JsonPropertyName("same_category")]
-        public ESameCategoryMode? SameCategory { get; set; } = ESameCategoryMode.Disabled;
+        public ESameCategoryMode SameCategory { get; set; } = ESameCategoryMode.Disabled;
 
         [JsonPropertyName("use_bonuses")]
         public bool UseBonuses { get; set; } = true;

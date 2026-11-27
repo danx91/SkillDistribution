@@ -32,31 +32,8 @@ namespace SkillDistribution.Features
 
             try
             {
-                float origXp = xp;
                 xp *= CurrentConfig.XpMultiplier;
-
-                float postGlobal = xp;
-                if (CurrentConfig.EnableMultipliers)
-                {
-                    if (CurrentConfig.SkillSourceMultipliers.TryGetValue(source.Id.ToString(), out float mult))
-                    {
-                        xp *= mult;
-                    }
-                    else
-                    {
-                        Plugin.LogDebug($"Failed to get multiplier for skill {source.Id}");
-                    }
-                }
-
-                Plugin.LogDebug($"Distribute XP - final: {xp}, post global: {postGlobal}, orig: {origXp}");
-
-                if (xp <= MIN_XP)
-                {
-                    Plugin.LogDebug($"XP too low. Abort...");
-                    return;
-                }
-
-                List<Skill>? selectedSkills = SelectSkills(manager, source.Class, ref xp);
+                List<Skill>? selectedSkills = SelectSkills(manager, source, ref xp);
                 if (selectedSkills is null || selectedSkills.Count == 0)
                 {
                     Plugin.LogDebug("Failed to distribute skill XP - no skills selected! Abort...");
@@ -79,8 +56,16 @@ namespace SkillDistribution.Features
             }
         }
 
-        public static List<Skill>? SelectSkills(SkillManager manager, ESkillClass skillClass, ref float xp)
+        public static List<Skill>? SelectSkills(SkillManager manager, Skill source, ref float xp)
         {
+            xp *= GetSkillMultiplier(source, CurrentConfig.SkillSourceMultipliers);
+            if (xp <= MIN_XP)
+            {
+                Plugin.LogDebug($"Too little XP to distribute from {source.Id}: {xp}");
+                return null;
+            }
+
+            ESkillClass skillClass = source.Class;
             List<Skill> skills = GetApplicableSkills(manager, skillClass, out bool restrictToClass);
             if (skills.Count == 0)
             {
@@ -132,8 +117,19 @@ namespace SkillDistribution.Features
             return skills;
         }
 
-        public static void ApplySkillExperience(Skill skill, float xp)
+        public static float GetSkillMultiplier(Skill skill, Dictionary<string, float> multipliers)
         {
+            return CurrentConfig.EnableMultipliers ? multipliers.GetValueOrDefault(skill.Id.ToString(), 1f) : 1f;
+        }
+
+        private static void ApplySkillExperience(Skill skill, float xp)
+        {
+            xp *= GetSkillMultiplier(skill, CurrentConfig.SkillDestinationMultipliers);
+            if (xp <= 0f)
+            {
+                return;
+            }
+
             float origXp = xp;
             float xpPre = skill.Current;
 
