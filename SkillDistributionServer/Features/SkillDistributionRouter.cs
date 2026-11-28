@@ -25,5 +25,5 @@ namespace SkillDistribution.Features
             )
         ]
     )
-    {}
+    { }
 }

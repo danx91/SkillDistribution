@@ -1,7 +1,7 @@
-using System.Globalization;
-using System.Numerics;
 using SkillDistribution.Features.Config;
 using SPTarkov.Server.Core.Models.Enums;
+using System.Globalization;
+using System.Numerics;
 
 namespace SkillDistribution.Web;
 

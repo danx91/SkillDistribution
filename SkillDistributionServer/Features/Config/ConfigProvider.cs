@@ -71,6 +71,7 @@ namespace SkillDistribution.Features.Config
         {
             var edited = (SkillDistributionConfig)editedConfig;
             ConfigRegistration.ValidateConfig(edited);
+
             await _updates.WaitAsync(cancellationToken);
             try
             {
