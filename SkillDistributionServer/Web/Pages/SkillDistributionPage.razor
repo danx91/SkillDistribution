@@ -1,7 +1,85 @@
 ﻿@page "/skilldistribution"
 
-<h3>SkillDistributionPage</h3>
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "Administrator")]
+@layout SPTarkov.Server.Web.Layout.BaseMudBlazorLayout
+@inject ConfigProvider Provider
+@inject ISnackbar Snackbar
+
+<PageTitle>Skill Distribution</PageTitle>
+<HeadContent>
+    <link rel="stylesheet" href="/skilldistribution/config.css" />
+</HeadContent>
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="sd-config">
+    <header>
+        <h1>Skill Distribution</h1>
+        <p>Configure how elite skills share experience on this server.</p>
+    </header>
+    <MudPaper Outlined="true" Elevation="0" Class="sd-panel">
+        <div inert="@_saving">
+            <MudTabs KeepPanelsAlive="true" Elevation="0">
+                <MudTabPanel Text="General config">
+                    <GeneralSettings Editor="_editor" Changed="StateHasChanged" />
+                </MudTabPanel>
+                <MudTabPanel Text="Advanced multipliers">
+                    <SkillMultipliers Editor="_editor" Changed="StateHasChanged" />
+                </MudTabPanel>
+            </MudTabs>
+        </div>
+        <footer class="sd-footer">
+            <MudButton OnClick="LoadDefaults" Variant="Variant.Filled" Class="sd-default" Disabled="_saving">Load default</MudButton>
+            <MudSpacer />
+            <MudButton OnClick="Discard" Variant="Variant.Filled" Class="sd-discard" Disabled="@(_saving || !HasChanges)">Discard changes</MudButton>
+            <MudButton OnClick="ApplyAsync" Variant="Variant.Filled" Color="Color.Primary" Class="sd-apply"
+                       Disabled="@(_saving || !HasChanges || _editor.Fields.Any(f => !f.Valid))">Apply changes</MudButton>
+        </footer>
+    </MudPaper>
+</MudContainer>
 
 @code {
+    private ConfigEditor _editor = null!;
+    private bool _saving;
+    private bool HasChanges => _editor.Fields.Any(f => f.Changed);
+
+    protected override void OnInitialized() => _editor = new ConfigEditor(Provider.GetSnapshot());
+
+    private void Notify(string message, Severity severity) =>
+        Snackbar.Add(message, severity, options => options.SnackbarTypeClass = $"sd-snackbar-{severity.ToString().ToLowerInvariant()}");
+
+    private void LoadDefaults()
+    {
+        foreach (var field in _editor.Fields)
+            field.LoadDefault();
+        Notify("Default values loaded into the editor.", Severity.Info);
+    }
+
+    private void Discard()
+    {
+        foreach (var field in _editor.Fields)
+            field.Discard();
+        Notify("Changes discarded.", Severity.Info);
+    }
+
+    private async Task ApplyAsync()
+    {
+        if (_saving || !HasChanges)
+            return;
+        _saving = true;
+        try
+        {
+            var edited = _editor.ToConfig();
+            await Provider.SaveAndApplyAsync(edited, CancellationToken.None);
+            _editor = new ConfigEditor(edited);
+            Notify("Changes saved and applied. Use Reload in the game's F12 menu to refresh an open client.", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Notify($"Could not apply changes. {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
 
 }

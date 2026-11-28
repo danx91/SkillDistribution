@@ -1,0 +1,56 @@
+<div class="sd-advanced">
+    <div class="sd-explanation">
+        <p><strong>Source</strong> scales the XP from an elite skill before it is split. <strong>Destination</strong> scales each recipient's share after the split.</p>
+        <p>A multiplier of 1 gives the usual amount. A source of 0 stops redistribution. A destination of 0 consumes that share without awarding XP. In the gym, these settings apply when an elite skill shares its workout XP.</p>
+    </div>
+    <div class="sd-row sd-enable @(Editor.EnableMultipliers.Changed ? "sd-changed" : "")">
+        <MudSwitch T="bool" aria-label="Enable multipliers" Color="Color.Primary" Value="Editor.EnableMultipliers.Value"
+                   ValueChanged="value => Update(() => Editor.EnableMultipliers.Value = value)">
+            <MudTooltip Text="Use the per-skill values below when redistributing XP.">Enable multipliers</MudTooltip>
+        </MudSwitch>
+        <div class="sd-actions">
+            @ActionIcon(Icons.Material.Filled.Undo, "Discard enable multipliers change", !Editor.EnableMultipliers.Changed, Editor.EnableMultipliers.Discard)
+            @ActionIcon(Icons.Material.Filled.Restore, "Restore enable multipliers default", Editor.EnableMultipliers.IsDefault, Editor.EnableMultipliers.LoadDefault)
+        </div>
+    </div>
+    <MudTable T="SkillMultiplierRow" Items="Editor.Skills" Dense="true" Elevation="0" Breakpoint="Breakpoint.None" Class="sd-table">
+        <HeaderContent>
+            <MudTh>Skill</MudTh>
+            <MudTh><MudTooltip Text="Scale XP before it is split among recipients.">Source</MudTooltip></MudTh>
+            <MudTh><MudTooltip Text="Scale this skill's share after the split.">Destination</MudTooltip></MudTh>
+            <MudTh>Discard</MudTh><MudTh>Default</MudTh>
+        </HeaderContent>
+        <RowTemplate Context="row">
+            <MudTd><span class="sd-skill-name"><MudTooltip Text="@($"Source scales XP shared by {row.Id}. Destination scales XP awarded to {row.Id}.")">@row.Id</MudTooltip></span></MudTd>
+            <MudTd>@MultiplierInput(row, row.Source, "Source")</MudTd>
+            <MudTd>@MultiplierInput(row, row.Destination, "Destination")</MudTd>
+            <MudTd>@ActionIcon(Icons.Material.Filled.Undo, $"Discard changes to {row.Id}", Disabled || !row.Changed, row.Discard)</MudTd>
+            <MudTd>@ActionIcon(Icons.Material.Filled.Restore, $"Restore defaults for {row.Id}", Disabled || row.IsDefault, row.LoadDefault)</MudTd>
+        </RowTemplate>
+    </MudTable>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ConfigEditor Editor { get; set; } = null!;
+    [Parameter] public EventCallback Changed { get; set; }
+    private bool Disabled => !Editor.EnableMultipliers.Value;
+
+    private RenderFragment MultiplierInput(SkillMultiplierRow row, NumberField<float> field, string label) =>
+        @<div class="sd-amount @(field.Changed ? "sd-changed" : "")">
+            <MudTextField T="string" aria-label="@($"{row.Id} {label}")" InputMode="@(InputMode.@decimal)"
+                          Margin="Margin.Dense" Variant="Variant.Outlined" Immediate="true" Disabled="Disabled"
+                          Value="@field.Text" ValueChanged="text => Update(() => field.Edit(text))"
+                          Error="@(!field.Valid)" ErrorText="Enter a finite number of 0 or more." />
+        </div>;
+
+    private RenderFragment ActionIcon(string icon, string label, bool disabled, Action action) =>
+        @<MudTooltip Text="@label">
+            <MudIconButton Icon="@icon" Size="Size.Small" aria-label="@label" Disabled="disabled" OnClick="() => Update(action)" />
+        </MudTooltip>;
+
+    private Task Update(Action action)
+    {
+        action();
+        return Changed.InvokeAsync();
+    }
+}

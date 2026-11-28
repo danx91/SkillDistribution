@@ -1,0 +1,97 @@
+<div class="sd-general">
+    @Row("Distribution mode", "Choose how surplus XP from an elite skill is split among eligible skills.",
+        Editor.DistributionMode, @<MudSelect T="EDistributionMode" aria-label="Distribution mode"
+            Variant="Variant.Outlined" Margin="Margin.Dense" Value="Editor.DistributionMode.Value"
+            ValueChanged="mode => Set(Editor.DistributionMode, mode)"
+            ToStringFunc="mode => DistributionModes.First(option => option.Mode == mode).Label">
+            @foreach (var option in DistributionModes)
+            {
+                <MudSelectItem Value="option.Mode">@option.Label</MudSelectItem>
+            }
+        </MudSelect>, DistributionModes.First(option => option.Mode == Editor.DistributionMode.Value).Description)
+
+    @Row("Skills count", "Number of recipients for random, weighted and lowest- or highest-level distributions.",
+        Editor.SkillsCount, NumberInput("Skills count", Editor.SkillsCount, "Enter a whole number of at least 1."))
+    @Row("Same category", "Limit recipients to the source skill's category, such as Physical.",
+        Editor.SameCategory, @<MudSelect T="ESameCategoryMode" aria-label="Same category" Variant="Variant.Outlined"
+            Margin="Margin.Dense" Value="Editor.SameCategory.Value" ValueChanged="mode => Set(Editor.SameCategory, mode)">
+            @foreach (var option in CategoryModes)
+            {
+                <MudSelectItem Value="option.Mode">@option.Mode</MudSelectItem>
+            }
+        </MudSelect>, CategoryModes.First(option => option.Mode == Editor.SameCategory.Value).Description)
+    @Row("Allow gym", "Enable workout XP adjustments and redistribute workout rewards when all rewarded skills are elite.",
+        Editor.AllowGym, Toggle("Allow gym", Editor.AllowGym))
+    @Row("Use skill bonuses", "Apply the recipient's skill bonuses to redistributed raid XP. The source bonus is already included.",
+        Editor.UseBonuses, Toggle("Use skill bonuses", Editor.UseBonuses))
+    @Row("Use effectiveness", "Scale redistributed raid XP by the recipient's effectiveness, including its fresh-skill bonus and fatigue.",
+        Editor.UseEffectiveness, Toggle("Use effectiveness", Editor.UseEffectiveness))
+    @Row("Cause fatigue", "When Use effectiveness is off, still accumulate fatigue on the recipient. When it is on, fatigue is already included.",
+        Editor.CauseFatigue, Toggle("Cause fatigue", Editor.CauseFatigue))
+    @Row("Raid XP multiplier", "Scale the total XP available for redistribution in a raid before skill-specific multipliers.",
+        Editor.XpMultiplier, NumberInput("Raid XP multiplier", Editor.XpMultiplier, MultiplierError))
+    @Row("Gym XP multiplier", "Scale workout XP for both direct rewards and redistribution.",
+        Editor.GymMultiplier, NumberInput("Gym XP multiplier", Editor.GymMultiplier, MultiplierError))
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ConfigEditor Editor { get; set; } = null!;
+    [Parameter] public EventCallback Changed { get; set; }
+
+    private const string MultiplierError = "Enter a finite number of 0 or more.";
+    private static readonly (EDistributionMode Mode, string Label, string Description)[] DistributionModes =
+    [
+        (EDistributionMode.Equal, "Equal", "Share XP equally among all eligible skills. If the shares are too small, choose a random subset."),
+        (EDistributionMode.RoundRobin, "Round robin", "Give the entire award to one skill at a time, cycling through eligible skills."),
+        (EDistributionMode.Random, "Random", "Choose up to the configured number of skills at random and split the award equally."),
+        (EDistributionMode.WeightedRandomMin, "Weighted random · lower levels", "Choose recipients at random, favouring skills with less progress."),
+        (EDistributionMode.WeightedRandomMax, "Weighted random · higher levels", "Choose recipients at random, favouring skills with more progress."),
+        (EDistributionMode.Min, "Lowest first", "Share the award among the eligible skills with the least progress."),
+        (EDistributionMode.Max, "Highest first", "Share the award among the eligible skills with the most progress.")
+    ];
+    private static readonly (ESameCategoryMode Mode, string Description)[] CategoryModes =
+    [
+        (ESameCategoryMode.Disabled, "Allow redistribution across all skill categories."),
+        (ESameCategoryMode.Strict, "Share XP only within the source category. If it has no eligible recipients, the award is lost."),
+        (ESameCategoryMode.Loose, "Prefer the source category. If it has no eligible recipients, allow other categories.")
+    ];
+
+    private RenderFragment Row(string name, string hint, EditorField field, RenderFragment control, string? detail = null) =>
+        @<section class="sd-row @(field.Changed ? "sd-changed" : "")">
+            <div class="sd-row-main">
+                <span><MudTooltip Text="@hint">@name</MudTooltip></span>
+                <div class="sd-control">@control</div>
+            </div>
+            <div class="sd-actions">
+                <MudTooltip Text="Discard this change">
+                    <MudIconButton Icon="@Icons.Material.Filled.Undo" Size="Size.Small" aria-label="@($"Discard {name}")"
+                                   Disabled="@(!field.Changed)" OnClick="() => Update(field.Discard)" />
+                </MudTooltip>
+                <MudTooltip Text="Restore default">
+                    <MudIconButton Icon="@Icons.Material.Filled.Restore" Size="Size.Small" aria-label="@($"Restore default for {name}")"
+                                   Disabled="@field.IsDefault" OnClick="() => Update(field.LoadDefault)" />
+                </MudTooltip>
+            </div>
+            @if (detail is not null)
+            {
+                <p class="sd-option-note">@detail</p>
+            }
+        </section>;
+
+    private RenderFragment Toggle(string label, ChoiceField<bool> field) =>
+        @<MudSwitch T="bool" aria-label="@label" Color="Color.Primary" Value="field.Value" ValueChanged="value => Set(field, value)" />;
+
+    private RenderFragment NumberInput<T>(string label, NumberField<T> field, string error) where T : struct, System.Numerics.INumber<T> =>
+        @<MudTextField T="string" aria-label="@label" InputMode="@(typeof(T) == typeof(int) ? InputMode.numeric : InputMode.@decimal)"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
+                       Value="@field.Text" ValueChanged="text => Update(() => field.Edit(text))"
+                       Error="@(!field.Valid)" ErrorText="@error" />;
+
+    private Task Set<T>(ChoiceField<T> field, T value) where T : struct => Update(() => field.Value = value);
+
+    private Task Update(Action action)
+    {
+        action();
+        return Changed.InvokeAsync();
+    }
+}

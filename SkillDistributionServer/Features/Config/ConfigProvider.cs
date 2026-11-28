@@ -10,6 +10,32 @@ namespace SkillDistribution.Features.Config
         SkillDistributionConfig config
     ) : IConfigEditorConfigProvider
     {
+        private readonly SemaphoreSlim _updates = new(1, 1);
+
+        internal SkillDistributionConfig GetSnapshot()
+        {
+            var snapshot = new SkillDistributionConfig();
+            lock (config)
+            {
+                CopySettings(config, snapshot);
+            }
+            return snapshot;
+        }
+
+        internal async Task SaveAndApplyAsync(SkillDistributionConfig edited, CancellationToken cancellationToken)
+        {
+            await _updates.WaitAsync(cancellationToken);
+            try
+            {
+                await ConfigRegistration.SaveConfigToDiskAsync(edited, cancellationToken);
+                ApplyValidated(edited);
+            }
+            finally
+            {
+                _updates.Release();
+            }
+        }
+
         public IEnumerable<ConfigEditorConfigRegistration> GetConfigs()
         {
             var metadata = new SkillDistributionMetadata();
@@ -41,34 +67,56 @@ namespace SkillDistribution.Features.Config
             return savedConfig ?? throw new InvalidDataException($"Config at '{ConfigRegistration.ConfigFilePath}' contains JSON null.");
         }
 
-        private ValueTask ApplyToRuntimeAsync(object editedConfig, CancellationToken cancellationToken)
+        private async ValueTask ApplyToRuntimeAsync(object editedConfig, CancellationToken cancellationToken)
         {
-            cancellationToken.ThrowIfCancellationRequested();
             var edited = (SkillDistributionConfig)editedConfig;
             ConfigRegistration.ValidateConfig(edited);
-
-            lock (config)
+            await _updates.WaitAsync(cancellationToken);
+            try
             {
-                config.DistributionMode = edited.DistributionMode;
-                config.SkillsCount = edited.SkillsCount;
-                config.AllowGym = edited.AllowGym;
-                config.SameCategory = edited.SameCategory;
-                config.UseBonuses = edited.UseBonuses;
-                config.UseEffectiveness = edited.UseEffectiveness;
-                config.CauseFatigue = edited.CauseFatigue;
-                config.XpMultiplier = edited.XpMultiplier;
-                config.GymMultiplier = edited.GymMultiplier;
-                config.EnableMultipliers = edited.EnableMultipliers;
-                config.SkillSourceMultipliers = new(edited.SkillSourceMultipliers, StringComparer.OrdinalIgnoreCase);
-                config.SkillDestinationMultipliers = new(edited.SkillDestinationMultipliers, StringComparer.OrdinalIgnoreCase);
+                ApplyValidated(edited);
             }
-
-            return ValueTask.CompletedTask;
+            finally
+            {
+                _updates.Release();
+            }
         }
 
-        private static ValueTask SaveToDiskAsync(object editedConfig, CancellationToken cancellationToken)
+        private void ApplyValidated(SkillDistributionConfig edited)
         {
-            return new ValueTask(ConfigRegistration.SaveConfigToDiskAsync((SkillDistributionConfig)editedConfig, cancellationToken));
+            lock (config)
+            {
+                CopySettings(edited, config);
+            }
+        }
+
+        private static void CopySettings(SkillDistributionConfig source, SkillDistributionConfig destination)
+        {
+            destination.DistributionMode = source.DistributionMode;
+            destination.SkillsCount = source.SkillsCount;
+            destination.AllowGym = source.AllowGym;
+            destination.SameCategory = source.SameCategory;
+            destination.UseBonuses = source.UseBonuses;
+            destination.UseEffectiveness = source.UseEffectiveness;
+            destination.CauseFatigue = source.CauseFatigue;
+            destination.XpMultiplier = source.XpMultiplier;
+            destination.GymMultiplier = source.GymMultiplier;
+            destination.EnableMultipliers = source.EnableMultipliers;
+            destination.SkillSourceMultipliers = new(source.SkillSourceMultipliers, StringComparer.OrdinalIgnoreCase);
+            destination.SkillDestinationMultipliers = new(source.SkillDestinationMultipliers, StringComparer.OrdinalIgnoreCase);
+        }
+
+        private async ValueTask SaveToDiskAsync(object editedConfig, CancellationToken cancellationToken)
+        {
+            await _updates.WaitAsync(cancellationToken);
+            try
+            {
+                await ConfigRegistration.SaveConfigToDiskAsync((SkillDistributionConfig)editedConfig, cancellationToken);
+            }
+            finally
+            {
+                _updates.Release();
+            }
         }
     }
 }
