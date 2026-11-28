@@ -57,23 +57,23 @@ public sealed class NumberField<T>(T saved, T defaultValue, T minimum) : EditorF
     public override void LoadDefault() => Edit(defaultValue.ToString(null, CultureInfo.InvariantCulture));
 }
 
-public sealed class SkillMultiplierRow(string id, Dictionary<string, float> sources, Dictionary<string, float> destinations)
+public sealed class SkillMultiplierRow(string id, float? source, float? destination, bool isNew = false) : EditorField
 {
     public string Id { get; } = id;
-    public NumberField<float> Source { get; } = new(sources.GetValueOrDefault(id, 1f), 1f, 0f);
-    public NumberField<float> Destination { get; } = new(destinations.GetValueOrDefault(id, 1f), 1f, 0f);
-    private readonly bool _hadSource = sources.ContainsKey(id);
-    private readonly bool _hadDestination = destinations.ContainsKey(id);
-    public bool Changed => Source.Changed || Destination.Changed;
-    public bool IsDefault => Source.IsDefault && Destination.IsDefault;
+    public bool IsNew { get; } = isNew;
+    public NumberField<float> Source { get; } = new(source ?? 1f, 1f, 0f);
+    public NumberField<float> Destination { get; } = new(destination ?? 1f, 1f, 0f);
+    public override bool Changed => IsNew || Source.Changed || Destination.Changed;
+    public override bool Valid => Source.Valid && Destination.Valid;
+    public override bool IsDefault => Source.IsDefault && Destination.IsDefault;
 
-    public void Discard()
+    public override void Discard()
     {
         Source.Discard();
         Destination.Discard();
     }
 
-    public void LoadDefault()
+    public override void LoadDefault()
     {
         Source.LoadDefault();
         Destination.LoadDefault();
@@ -81,15 +81,32 @@ public sealed class SkillMultiplierRow(string id, Dictionary<string, float> sour
 
     internal void WriteTo(SkillDistributionConfig config)
     {
-        if (_hadSource || Source.HasExplicitEdit)
+        if (IsNew || source.HasValue || Source.HasExplicitEdit)
             config.SkillSourceMultipliers.Add(Id, Source.Value);
-        if (_hadDestination || Destination.HasExplicitEdit)
+        if (IsNew || destination.HasValue || Destination.HasExplicitEdit)
             config.SkillDestinationMultipliers.Add(Id, Destination.Value);
     }
 }
 
 public sealed class ConfigEditor
 {
+    // Entries in the stock SPT 4.1 client's SkillManager.DisplayList with Skill.Locked == false.
+    private static readonly SkillTypes[] UnlockedDisplaySkills = [
+        SkillTypes.Endurance, SkillTypes.Strength, SkillTypes.Vitality, SkillTypes.Health,
+        SkillTypes.StressResistance, SkillTypes.Metabolism, SkillTypes.Immunity, SkillTypes.Perception,
+        SkillTypes.Intellect, SkillTypes.Attention, SkillTypes.Charisma, SkillTypes.Pistol, SkillTypes.Revolver,
+        SkillTypes.SMG, SkillTypes.Assault, SkillTypes.Shotgun, SkillTypes.Sniper, SkillTypes.LMG, SkillTypes.HMG,
+        SkillTypes.Launcher, SkillTypes.AttachedLauncher, SkillTypes.Throwing, SkillTypes.Melee, SkillTypes.DMR,
+        SkillTypes.AimDrills, SkillTypes.TroubleShooting, SkillTypes.Surgery, SkillTypes.CovertMovement,
+        SkillTypes.Search, SkillTypes.MagDrills, SkillTypes.LightVests, SkillTypes.HeavyVests, SkillTypes.WeaponTreatment,
+        SkillTypes.Crafting, SkillTypes.HideoutManagement
+    ];
+    private static readonly string[] KnownSkills = Enum.GetNames<SkillTypes>()
+        .Where(id => !id.StartsWith("Bot", StringComparison.OrdinalIgnoreCase))
+        .Order(StringComparer.OrdinalIgnoreCase).ToArray();
+    private readonly List<SkillMultiplierRow> _skills;
+    private readonly EditorField[] _generalFields;
+
     public ChoiceField<EDistributionMode> DistributionMode { get; }
     public ChoiceField<ESameCategoryMode> SameCategory { get; }
     public NumberField<int> SkillsCount { get; }
@@ -100,8 +117,8 @@ public sealed class ConfigEditor
     public NumberField<float> XpMultiplier { get; }
     public NumberField<float> GymMultiplier { get; }
     public ChoiceField<bool> EnableMultipliers { get; }
-    public IReadOnlyList<SkillMultiplierRow> Skills { get; }
-    public IReadOnlyList<EditorField> Fields { get; }
+    public IReadOnlyList<SkillMultiplierRow> Skills => _skills;
+    public IEnumerable<EditorField> Fields => _generalFields.Concat(_skills);
 
     public ConfigEditor(SkillDistributionConfig saved)
     {
@@ -119,18 +136,54 @@ public sealed class ConfigEditor
 
         var sources = new Dictionary<string, float>(saved.SkillSourceMultipliers, StringComparer.OrdinalIgnoreCase);
         var destinations = new Dictionary<string, float>(saved.SkillDestinationMultipliers, StringComparer.OrdinalIgnoreCase);
-        Skills = Enum.GetNames<SkillTypes>()
-            .Where(id => !id.StartsWith("Bot", StringComparison.OrdinalIgnoreCase))
+        _skills = UnlockedDisplaySkills.Select(skill => skill.ToString())
             .Concat(sources.Keys).Concat(destinations.Keys)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Order(StringComparer.OrdinalIgnoreCase)
-            .Select(id => new SkillMultiplierRow(id, sources, destinations))
-            .ToArray();
-        Fields = [
+            .Select(id => new SkillMultiplierRow(id,
+                sources.TryGetValue(id, out var source) ? source : null,
+                destinations.TryGetValue(id, out var destination) ? destination : null))
+            .ToList();
+        _generalFields = [
             DistributionMode, SkillsCount, SameCategory, AllowGym, UseBonuses, UseEffectiveness,
-            CauseFatigue, XpMultiplier, GymMultiplier, EnableMultipliers,
-            .. Skills.SelectMany(row => new EditorField[] { row.Source, row.Destination })
+            CauseFatigue, XpMultiplier, GymMultiplier, EnableMultipliers
         ];
+    }
+
+    public bool CanAddSkill(string? name)
+    {
+        var id = name?.Trim();
+        return !string.IsNullOrEmpty(id) && !_skills.Any(row => string.Equals(row.Id, id, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public IEnumerable<string> SuggestSkills(string? text) => KnownSkills
+        .Where(id => id.Contains(text?.Trim() ?? string.Empty, StringComparison.OrdinalIgnoreCase) && CanAddSkill(id));
+
+    public SkillMultiplierRow? AddSkill(string? name)
+    {
+        if (!CanAddSkill(name))
+            return null;
+
+        var id = name!.Trim();
+        var knownId = KnownSkills.FirstOrDefault(skill => string.Equals(skill, id, StringComparison.OrdinalIgnoreCase));
+        var row = new SkillMultiplierRow(knownId ?? id, null, null, isNew: true);
+        _skills.Insert(0, row);
+        return row;
+    }
+
+    public void DiscardSkill(SkillMultiplierRow row)
+    {
+        if (row.IsNew)
+            _skills.Remove(row);
+        else
+            row.Discard();
+    }
+
+    public void Discard()
+    {
+        _skills.RemoveAll(row => row.IsNew);
+        foreach (var field in Fields)
+            field.Discard();
     }
 
     public SkillDistributionConfig ToConfig()

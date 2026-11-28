@@ -55,8 +55,7 @@
 
     private void Discard()
     {
-        foreach (var field in _editor.Fields)
-            field.Discard();
+        _editor.Discard();
         Notify("Changes discarded.", Severity.Info);
     }
 

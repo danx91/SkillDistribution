@@ -70,6 +70,13 @@
 .sd-explanation p + p { margin-top: .35rem; }
 .sd-explanation strong { color: var(--mud-palette-text-primary); }
 .sd-enable { margin-bottom: .5rem; }
+.sd-skill-tools {
+    display: grid;
+    grid-template-columns: minmax(12rem, 1fr) minmax(12rem, 1fr) auto;
+    align-items: center;
+    gap: .75rem;
+    padding: .5rem .65rem 1rem;
+}
 .sd-table .mud-table-head .mud-table-cell { font-weight: 600; }
 .sd-table .mud-table-cell:nth-last-child(-n + 2) { text-align: center; width: 4.5rem; }
 .sd-amount { border-inline-start: 3px solid transparent; padding-inline: .3rem; max-width: 12rem; }
