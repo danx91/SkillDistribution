@@ -9,8 +9,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Folder Include="Web\Layouts\" />
-    <Folder Include="Web\Pages\" />
     <Folder Include="wwwroot\" />
     <ModWwwRoot Include="wwwroot\**\*" />
   </ItemGroup>

@@ -16,8 +16,8 @@ namespace SkillDistribution
         public Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; }
         public string? Url { get; init; } = "https://github.com/danx91/SkillDistribution";
         public string License { get; init; } = "GNU GPLv3";
-        string? IModBlazorMetadata.WWWRootUrl { get; init; } = "";
-        string? IModBlazorMetadata.HomePage { get; init; } = "";
-        string? IModBlazorMetadata.HomePageDescription { get; init; } = "";
+        string? IModBlazorMetadata.WWWRootUrl { get; init; } = "skilldistribution";
+        string? IModBlazorMetadata.HomePage { get; init; } = "/skilldistribution";
+        string? IModBlazorMetadata.HomePageDescription { get; init; } = "Configure skill XP distribution and per-skill multipliers.";
     }
 }

@@ -6,7 +6,7 @@ using JsonPropertyName = System.Text.Json.Serialization.JsonPropertyNameAttribut
 
 namespace SkillDistribution.Features.Config
 {
-    internal enum EDistributionMode
+    public enum EDistributionMode
     {
         Equal,
         RoundRobin,
@@ -17,14 +17,14 @@ namespace SkillDistribution.Features.Config
         Max,
     }
 
-    internal enum ESameCategoryMode
+    public enum ESameCategoryMode
     {
         Disabled,
         Strict,
         Loose
     }
 
-    internal class SkillDistributionConfig
+    public class SkillDistributionConfig
     {
         [JsonPropertyName("distribution_mode")]
         public EDistributionMode DistributionMode { get; set; } = EDistributionMode.WeightedRandomMax;
@@ -56,8 +56,10 @@ namespace SkillDistribution.Features.Config
         [JsonPropertyName("enable_multipliers")]
         public bool EnableMultipliers { get; set; } = false;
 
-        [JsonPropertyName("skill_multipliers")]
+        [JsonPropertyName("skill_source_multipliers")]
         public Dictionary<string, float> SkillSourceMultipliers { get; set; } = [];
+
+        [JsonPropertyName("skill_destination_multipliers")]
         public Dictionary<string, float> SkillDestinationMultipliers { get; set; } = [];
     }
 }
