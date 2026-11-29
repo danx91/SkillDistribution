@@ -16,7 +16,6 @@ namespace SkillDistribution.Features
         }
 
         public static readonly float MIN_XP = 1E-4f;
-        public static readonly float ELITE_LEVEL = 5100f;
 
         private static bool _inDistribute = false;
 
@@ -99,7 +98,7 @@ namespace SkillDistribution.Features
 
         public static IEnumerable<Skill> GetAvailableSkills(SkillManager manager)
         {
-            return manager.DisplayList.Where(skill => !skill.Locked && skill.Current < ELITE_LEVEL);
+            return manager.DisplayList.Where(skill => !skill.Locked && !skill.IsEliteLevel);
         }
 
         private static List<Skill> GetApplicableSkills(SkillManager manager, ESkillClass skillClass, out bool restrictToClass)

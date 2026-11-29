@@ -109,7 +109,7 @@ namespace SkillDistribution.Features
 
             foreach (Skill skill in skills)
             {
-                weights.Add(Math.Max(mode == ECompareMode.Min ? ELITE_LEVEL - skill.Current : skill.Current, 100));
+                weights.Add(Math.Max(mode == ECompareMode.Min ? skill.ClampCurrent(float.MaxValue) - skill.Current : skill.Current, 100));
             }
 
             float sum = weights.Sum();
