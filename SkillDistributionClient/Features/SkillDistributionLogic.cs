@@ -136,7 +136,7 @@ namespace SkillDistribution.Features
 
         public static IEnumerable<Skill> GetAvailableSkills(SkillManager manager)
         {
-            return manager.DisplayList.Where(skill => !skill.Locked && skill.Current < ELITE_LEVEL);
+            return manager.DisplayList.Where(skill => !skill.Locked && !skill.IsEliteLevel);
         }
 
         private static List<Skill> GetApplicableSkills(SkillManager manager, ESkillClass skillClass, out bool restrictToClass)

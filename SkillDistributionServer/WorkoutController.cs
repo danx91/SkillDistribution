@@ -83,8 +83,10 @@ namespace SkillDistribution
                 return "Invalid workout fracture";
             }
 
+            double maxSkillProgress = new CommonSkill { Progress = float.MaxValue}.Progress;
+
             if (request.Skills.Any(entry => !Enum.IsDefined(entry.Key) || entry.Value == null ||
-                !double.IsFinite(entry.Value.Progress) || entry.Value.Progress is < 0 or > 5100 ||
+                !double.IsFinite(entry.Value.Progress) || entry.Value.Progress < 0 || entry.Value.Progress > maxSkillProgress ||
                 !double.IsFinite(entry.Value.PointsEarnedDuringSession) || entry.Value.PointsEarnedDuringSession < 0))
             {
                 return "Invalid workout skill progress";
