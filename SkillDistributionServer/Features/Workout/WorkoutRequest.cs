@@ -2,7 +2,7 @@ using SPTarkov.Server.Core.Models.Enums;
 using SPTarkov.Server.Core.Models.Utils;
 using System.Text.Json.Serialization;
 
-namespace SkillDistribution
+namespace SkillDistribution.Features.Workout
 {
     internal class WorkoutRequest : IRequestData
     {

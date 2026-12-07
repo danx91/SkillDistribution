@@ -1,41 +1,21 @@
-﻿using BepInEx.Configuration;
-using Comfort.Common;
+﻿using Comfort.Common;
 using EFT;
-using SkillDistribution.Config;
-using System.ComponentModel;
+using SkillDistribution.Features.Config;
 using UnityEngine;
+using static SkillDistribution.Config.ServerSettings;
 using static SkillDistribution.Features.DistributionModes;
 
 namespace SkillDistribution.Features
 {
     internal static class SkillDistributionLogic
     {
-        public enum EDistributionMode
+        public enum ECompareMode
         {
-            [Description("Equal")]
-            Equal,
-            [Description("Round-robin")]
-            RoundRobin,
-            [Description("Random")]
-            Random,
-            [Description("Weighted random (Lowest skill(s))")]
-            WeightedRandomMin,
-            [Description("Weighted random (Highest skill(s))")]
-            WeightedRandomMax,
-            [Description("Lowest skill(s)")]
             Min,
-            [Description("Highest skill(s)")]
             Max,
         }
 
-        public enum ECompareMode
-        {
-            Min = 0,
-            Max = 1,
-        }
-
         public static readonly float MIN_XP = 1E-4f;
-        public static readonly float ELITE_LEVEL = 5100f;
 
         private static bool _inDistribute = false;
 
@@ -51,31 +31,8 @@ namespace SkillDistribution.Features
 
             try
             {
-                float origXp = xp;
-                xp *= Settings.ExperienceMultiplier!.Value;
-
-                float postGlobal = xp;
-                if (Settings.ApplyMultipliers!.Value)
-                {
-                    if (Settings.SkillMults.TryGetValue(source.Id, out ConfigEntry<float> mult))
-                    {
-                        xp *= mult.Value;
-                    }
-                    else
-                    {
-                        Plugin.LogDebug($"Failed to get multiplier for skill {source.Id}");
-                    }
-                }
-
-                Plugin.LogDebug($"Distribute XP - final: {xp}, post global: {postGlobal}, orig: {origXp}");
-
-                if (xp <= MIN_XP)
-                {
-                    Plugin.LogDebug($"XP too low. Abort...");
-                    return;
-                }
-
-                List<Skill>? selectedSkills = SelectSkills(manager, source.Class, ref xp);
+                xp *= CurrentConfig.XpMultiplier;
+                List<Skill>? selectedSkills = SelectSkills(manager, source, ref xp);
                 if (selectedSkills is null || selectedSkills.Count == 0)
                 {
                     Plugin.LogDebug("Failed to distribute skill XP - no skills selected! Abort...");
@@ -98,8 +55,16 @@ namespace SkillDistribution.Features
             }
         }
 
-        public static List<Skill>? SelectSkills(SkillManager manager, ESkillClass skillClass, ref float xp)
+        public static List<Skill>? SelectSkills(SkillManager manager, Skill source, ref float xp)
         {
+            xp *= GetSkillMultiplier(source, CurrentConfig.SkillSourceMultipliers);
+            if (xp <= MIN_XP)
+            {
+                Plugin.LogDebug($"Too little XP to distribute from {source.Id}: {xp}");
+                return null;
+            }
+
+            ESkillClass skillClass = source.Class;
             List<Skill> skills = GetApplicableSkills(manager, skillClass, out bool restrictToClass);
             if (skills.Count == 0)
             {
@@ -107,9 +72,9 @@ namespace SkillDistribution.Features
                 return null;
             }
 
-            int skillsCount = Settings.SkillsCount!.Value;
+            int skillsCount = CurrentConfig.SkillsCount;
 
-            switch (Settings.DistributionMode!.Value)
+            switch (CurrentConfig.DistributionMode)
             {
                 case EDistributionMode.Equal:
                     return EqualDistribution(skills, ref xp);
@@ -140,8 +105,8 @@ namespace SkillDistribution.Features
         {
             List<Skill> skills = [.. GetAvailableSkills(manager)];
 
-            restrictToClass = Settings.SameCategory!.Value == Settings.ESameCategoryMode.Strict ||
-                (Settings.SameCategory!.Value == Settings.ESameCategoryMode.Loose && skills.Exists(skill => skill.Class == skillClass));
+            restrictToClass = CurrentConfig.SameCategory == ESameCategoryMode.Strict ||
+                (CurrentConfig.SameCategory == ESameCategoryMode.Loose && skills.Exists(skill => skill.Class == skillClass));
 
             if (restrictToClass)
             {
@@ -151,18 +116,29 @@ namespace SkillDistribution.Features
             return skills;
         }
 
-        public static void ApplySkillExperience(Skill skill, float xp)
+        public static float GetSkillMultiplier(Skill skill, Dictionary<string, float> multipliers)
         {
+            return CurrentConfig.EnableMultipliers ? multipliers.GetValueOrDefault(skill.Id.ToString(), 1f) : 1f;
+        }
+
+        private static void ApplySkillExperience(Skill skill, float xp)
+        {
+            xp *= GetSkillMultiplier(skill, CurrentConfig.SkillDestinationMultipliers);
+            if (xp <= 0f)
+            {
+                return;
+            }
+
             float origXp = xp;
             float xpPre = skill.Current;
 
             skill.SkillManager.SkillProgress.Complete(skill, xp);
 
-            if (Settings.UseEffectiveness!.Value)
+            if (CurrentConfig.UseEffectiveness)
             {
                 xp = skill.UseEffectiveness(xp);
             }
-            else if (Settings.CauseFatigue!.Value)
+            else if (CurrentConfig.CauseFatigue)
             {
                 if (Time.time > skill._fatigueTimer)
                 {
@@ -181,7 +157,7 @@ namespace SkillDistribution.Features
 
             float postFatigue = xp;
 
-            if (Settings.UseBonuses!.Value)
+            if (CurrentConfig.UseBonuses)
             {
                 xp = (float)skill.SkillManager.BonusController.Calculate(skill, (double)xp);
             }

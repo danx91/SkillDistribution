@@ -1,3 +1,4 @@
+using SkillDistribution.Features.Config;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Common;
@@ -10,10 +11,16 @@ using SPTarkov.Server.Core.Servers;
 using SPTarkov.Server.Core.Utils;
 using System.Collections.Concurrent;
 
-namespace SkillDistribution
+namespace SkillDistribution.Features.Workout
 {
     [Injectable(InjectionType.Singleton)]
-    internal class WorkoutController(SaveServer saveServer, HideoutTable hideoutTable, HttpResponseUtil response, TimeUtil timeUtil)
+    internal class WorkoutController(
+        SkillDistributionConfig config,
+        SaveServer saveServer,
+        HideoutTable hideoutTable,
+        HttpResponseUtil response,
+        TimeUtil timeUtil
+    )
     {
         private readonly ConcurrentDictionary<MongoId, WorkoutHistory> _historyByProfile = new();
 
@@ -31,7 +38,7 @@ namespace SkillDistribution
             {
                 if (!history.Completed.Contains(request.WorkoutId))
                 {
-                    if (SkillDisctributionMod.Config is { AllowOverride: false, AllowGym: false })
+                    if (!config.AllowGym)
                     {
                         return response.GetBody(string.Empty, BackendErrorCodes.HTTPBadRequest, "Gym distribution is disabled");
                     }
@@ -83,7 +90,7 @@ namespace SkillDistribution
                 return "Invalid workout fracture";
             }
 
-            double maxSkillProgress = new CommonSkill { Progress = float.MaxValue}.Progress;
+            double maxSkillProgress = (new CommonSkill { Progress = float.MaxValue }).Progress;
 
             if (request.Skills.Any(entry => !Enum.IsDefined(entry.Key) || entry.Value == null ||
                 !double.IsFinite(entry.Value.Progress) || entry.Value.Progress < 0 || entry.Value.Progress > maxSkillProgress ||

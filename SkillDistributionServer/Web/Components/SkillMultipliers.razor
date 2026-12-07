@@ -1,0 +1,86 @@
+<div class="sd-advanced">
+    <div class="sd-explanation">
+        <p><strong>Source</strong> scales the XP from an elite skill before it is split. <strong>Destination</strong> scales each recipient's share after the split.</p>
+        <p>A multiplier of 1 gives the usual amount. A source of 0 stops redistribution. A destination of 0 consumes that share without awarding XP. In the gym, these settings apply when an elite skill shares its workout XP.</p>
+        <p>The table shows unlocked base-game skills and any skills already in your configuration. To add another base-game or modded skill, enter its ID in <strong>Skill to add</strong> and select <strong>Add</strong>. You can choose a suggestion or type any skill ID, even if it does not appear in the list.</p>
+    </div>
+    <div class="sd-row sd-enable @(Editor.EnableMultipliers.Changed ? "sd-changed" : "")">
+        <MudSwitch T="bool" aria-label="Enable multipliers" Color="Color.Primary" Value="Editor.EnableMultipliers.Value"
+                   ValueChanged="value => Update(() => Editor.EnableMultipliers.Value = value)">
+            <MudTooltip Text="Use the per-skill values below when redistributing XP.">Enable multipliers</MudTooltip>
+        </MudSwitch>
+        <div class="sd-actions">
+            @ActionIcon(Icons.Material.Filled.Undo, "Discard enable multipliers change", !Editor.EnableMultipliers.Changed, Editor.EnableMultipliers.Discard)
+            @ActionIcon(Icons.Material.Filled.Restore, "Restore enable multipliers default", Editor.EnableMultipliers.IsDefault, Editor.EnableMultipliers.LoadDefault)
+        </div>
+    </div>
+    <div class="sd-skill-tools">
+        <MudTextField T="string" Label="Filter skills" @bind-Value="_filter" Immediate="true" Clearable="true"
+                      Margin="Margin.Dense" Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+        <MudAutocomplete T="string" Label="Skill to add" @ref="_skillInput" @bind-Text="_skillName" SearchFunc="SuggestSkills"
+                         CoerceText="false" CoerceValue="true" Modal="false" Disabled="Disabled" MaxItems="@null"
+                         Margin="Margin.Dense" Variant="Variant.Outlined" />
+        <MudButton Variant="Variant.Outlined" Disabled="@(Disabled || !Editor.CanAddSkill(_skillName))" OnClick="AddSkill">Add</MudButton>
+    </div>
+    <MudTable T="SkillMultiplierRow" Items="Editor.Skills.Where(MatchesFilter)" Dense="true" Elevation="0" Breakpoint="Breakpoint.None" Class="sd-table">
+        <HeaderContent>
+            <MudTh>Skill</MudTh>
+            <MudTh><MudTooltip Text="Scale XP before it is split among recipients.">Source</MudTooltip></MudTh>
+            <MudTh><MudTooltip Text="Scale this skill's share after the split.">Destination</MudTooltip></MudTh>
+            <MudTh>Discard</MudTh><MudTh>Default</MudTh>
+        </HeaderContent>
+        <RowTemplate Context="row">
+            <MudTd><span class="sd-skill-name @(row.IsNew ? "sd-changed" : "")"><MudTooltip Text="@($"Source scales XP shared by {row.Id}. Destination scales XP awarded to {row.Id}.")">@row.Id</MudTooltip></span></MudTd>
+            <MudTd>@MultiplierInput(row, row.Source, "Source")</MudTd>
+            <MudTd>@MultiplierInput(row, row.Destination, "Destination")</MudTd>
+            <MudTd>@ActionIcon(Icons.Material.Filled.Undo, $"Discard changes to {row.Id}", Disabled || !row.Changed, () => Editor.DiscardSkill(row))</MudTd>
+            <MudTd>@ActionIcon(Icons.Material.Filled.Restore, $"Restore defaults for {row.Id}", Disabled || row.IsDefault, row.LoadDefault)</MudTd>
+        </RowTemplate>
+        <NoRecordsContent>No matching skills.</NoRecordsContent>
+    </MudTable>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ConfigEditor Editor { get; set; } = null!;
+    [Parameter] public EventCallback Changed { get; set; }
+    private bool Disabled => !Editor.EnableMultipliers.Value;
+    private string? _filter;
+    private string? _skillName;
+    private MudAutocomplete<string> _skillInput = null!;
+
+    private bool MatchesFilter(SkillMultiplierRow row) =>
+        row.Id.Contains(_filter?.Trim() ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+
+    private Task<IEnumerable<string>> SuggestSkills(string? text, CancellationToken _) =>
+        Task.FromResult(Editor.SuggestSkills(text));
+
+    private async Task AddSkill()
+    {
+        if (Disabled || Editor.AddSkill(_skillName) is not { } row)
+            return;
+
+        if (!MatchesFilter(row))
+            _filter = string.Empty;
+        await _skillInput.ClearAsync();
+        await Changed.InvokeAsync();
+    }
+
+    private RenderFragment MultiplierInput(SkillMultiplierRow row, NumberField<float> field, string label) =>
+        @<div class="sd-amount @(field.Changed ? "sd-changed" : "")">
+            <MudTextField T="string" aria-label="@($"{row.Id} {label}")" InputMode="@(InputMode.@decimal)"
+                          Margin="Margin.Dense" Variant="Variant.Outlined" Immediate="true" Disabled="Disabled"
+                          Value="@field.Text" ValueChanged="text => Update(() => field.Edit(text))"
+                          Error="@(!field.Valid)" ErrorText="Enter a finite number of 0 or more." />
+        </div>;
+
+    private RenderFragment ActionIcon(string icon, string label, bool disabled, Action action) =>
+        @<MudTooltip Text="@label">
+            <MudIconButton Icon="@icon" Size="Size.Small" aria-label="@label" Disabled="disabled" OnClick="() => Update(action)" />
+        </MudTooltip>;
+
+    private Task Update(Action action)
+    {
+        action();
+        return Changed.InvokeAsync();
+    }
+}

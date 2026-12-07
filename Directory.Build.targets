@@ -1,0 +1,28 @@
+<Project>
+  <Target Name="GenerateModInfo" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_ModInfoFile>$(IntermediateOutputPath)ModInfo.g.cs</_ModInfoFile>
+      <_ModInfoSource>
+namespace SkillDistribution
+{
+    internal static class ModInfo
+    {
+        internal const string Version = "$(AssemblyVersion)"%3B
+    }
+}
+      </_ModInfoSource>
+    </PropertyGroup>
+
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <WriteLinesToFile
+      File="$(_ModInfoFile)"
+      Lines="$(_ModInfoSource)"
+      Overwrite="true"
+      WriteOnlyWhenDifferent="true" />
+
+    <ItemGroup>
+      <Compile Include="$(_ModInfoFile)" />
+      <FileWrites Include="$(_ModInfoFile)" />
+    </ItemGroup>
+  </Target>
+</Project>

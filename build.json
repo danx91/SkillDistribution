@@ -1,8 +1,8 @@
 {
-	"info":{
+	"info": {
 		"name": "skilldistribution",
-		"version": "1.4.1",
-		"spt": "4.1"
+		"version": "2.0.0",
+		"spt": "4.1.6+"
 	},
 	"dest": {
 		"client": "BepInEx/plugins/",
@@ -10,7 +10,7 @@
 	},
 	"files": {
 		"SkillDistributionServer/bin/Release/net10.0/SkillDistribution-Server.dll": "server",
-		"SkillDistributionServer/config": "server",
+		"SkillDistributionServer/wwwroot": "server",
 		"SkillDistributionClient/bin/Release/netstandard2.1/SkillDistribution-Client.dll": "client"
 	},
 	"ignore": [

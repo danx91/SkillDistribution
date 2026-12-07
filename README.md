@@ -17,7 +17,11 @@ More detailed description and screenshots are available on [SPT Forge](https://s
 3. Update `.csproj` files to match your folder layout
 4. Compile solution
 
-## Config
+## Config - Versions 2.0.0+
+
+All settings are available in dedicated web page. After installing the mod, run your server and open https://127.0.0.1:6969/skilldistribution (if you are using Fika, use configured IP and port instead). All options are explained in tooltips.
+
+## Config - Versions before 2.0.0
 
 ### Server config
 You can change the server config in `SPT_Runtime/user/mods/SkillDistribution/config/config.jsonc`. Open and edit it with text editor of your choice. All configuration options are explained in comments in the config file.

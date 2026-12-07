@@ -7,8 +7,8 @@ using SPT.Reflection.Patching;
 namespace SkillDistribution
 {
     [
-        BepInPlugin("com.zgfuedkx.skilldistribution", "ZGFueDkx-SkillDistribution", "1.4.1"),
-        BepInDependency("com.SPT.core", "4.1.0"),
+        BepInPlugin("com.zgfuedkx.skilldistribution", "ZGFueDkx-SkillDistribution", ModInfo.Version),
+        BepInDependency("com.SPT.core", "4.1.6"),
     ]
     public class Plugin : BaseUnityPlugin
     {
@@ -19,7 +19,8 @@ namespace SkillDistribution
         {
             LogSource = Logger;
 
-            Settings.Init(Config);
+            ClientSettings.Init(Config);
+            ServerSettings.Load();
 
             new PatchManager(this, true).EnablePatches();
 
@@ -28,7 +29,7 @@ namespace SkillDistribution
 
         public static void LogDebug(string msg)
         {
-            if (Settings.ShowDebug!.Value)
+            if (ClientSettings.ShowDebug!.Value)
             {
                 LogSource?.LogDebug(msg);
             }
