@@ -19,7 +19,7 @@ More detailed description and screenshots are available on [SPT Forge](https://s
 
 ## Config - Versions 2.0.0+
 
-All settings are available in dedicated web page. After installing the mod, run your server and open https://127.0.0.1:6969/skilldistribution. All options are explained in tooltips.
+All settings are available in dedicated web page. After installing the mod, run your server and open https://127.0.0.1:6969/skilldistribution (if you are using Fika, use configured IP and port instead). All options are explained in tooltips.
 
 ## Config - Versions before 2.0.0
 
