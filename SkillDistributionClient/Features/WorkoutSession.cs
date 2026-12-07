@@ -1,9 +1,6 @@
 using EFT;
 using EFT.Hideout;
 using SkillDistribution.Config;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 
 namespace SkillDistribution.Features
 {

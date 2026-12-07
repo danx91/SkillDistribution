@@ -3,8 +3,6 @@ using EFT;
 using Newtonsoft.Json;
 using SkillDistribution.Features;
 using SPT.Common.Http;
-using System;
-using System.Collections.Generic;
 using ZGFueDkx.ZGCLib.Config;
 using ZGFueDkx.ZGCLib.Helpers;
 

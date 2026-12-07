@@ -3,7 +3,6 @@ using EFT;
 using SkillDistribution.Features;
 using SkillDistribution.Helpers;
 using SPT.Reflection.Utils;
-using System.Collections.Generic;
 using System.ComponentModel;
 using ZGFueDkx.ZGCLib.Config;
 

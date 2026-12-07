@@ -6,9 +6,6 @@ using HarmonyLib;
 using SkillDistribution.Config;
 using SkillDistribution.Features;
 using SPT.Reflection.Patching;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 
 namespace SkillDistribution.Patches
