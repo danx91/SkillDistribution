@@ -20,7 +20,15 @@ namespace SkillDistribution
             LogSource = Logger;
 
             ClientSettings.Init(Config);
-            ServerSettings.Load();
+            switch (ServerSettings.Load())
+            {
+                case ConfigLoadResult.EndpointError:
+                    LogSource.LogError("SkillDistribution disabled because the server config endpoint failed. No patches were enabled.");
+                    return;
+                case ConfigLoadResult.InvalidConfig:
+                    LogSource.LogWarning("Starting SkillDistribution with the default settings.");
+                    break;
+            }
 
             new PatchManager(this, true).EnablePatches();
 

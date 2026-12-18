@@ -41,8 +41,7 @@ namespace SkillDistribution.Config
             general.BindButton("Reload server config", "Reload", "Pull settings from server and apply them", () =>
             {
                 Plugin.LogDebug("Reloading server config");
-                bool result = ServerSettings.Load();
-                if (result)
+                if (ServerSettings.Load() == ConfigLoadResult.Success)
                 {
                     NotificationHelper.ShowNotification("Reloaded server settings", EFT.Communications.ENotificationIconType.Default);
                 }
